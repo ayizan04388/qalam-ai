@@ -100,6 +100,29 @@ def test_too_many_at_once(web, monkeypatch):
             main.slots.release()
     assert [s["step"] for s in steps] == ["error"]
     assert web.get("/left").json()["left"] == config.DAILY_SCRIPTS_PER_VISITOR
+    assert db.count_today("scripts") == 0
+
+
+def test_failing_on_purpose_does_not_give_endless_tries(web, monkeypatch):
+    codes = [make(web, monkeypatch, busy(401))[0].status_code for _ in range(config.DAILY_SCRIPTS_PER_VISITOR + 3)]
+    assert codes == [200] * (config.DAILY_SCRIPTS_PER_VISITOR + 2) + [429]
+
+
+def test_huge_or_unsized_body_is_refused(web):
+    assert web.post("/scripts", content=b"x" * 10_001).status_code == 413
+    assert web.post("/scripts", content=iter([b"{}"])).status_code == 411
+
+
+def test_visitor_identity(monkeypatch):
+    def who(ip, header=None):
+        scope = {"type": "http", "client": (ip, 1), "headers": [(b"cf-connecting-ip", header.encode())] if header else []}
+        return main.visitor(main.WebRequest(scope))
+
+    assert who("1.2.3.4") != who("1.2.3.5")
+    assert who("2001:db8:1:1::5") == who("2001:db8:1:1:ffff::9") != who("2001:db8:1:2::5")
+    assert who("1.2.3.4", "9.9.9.9") == who("1.2.3.4")  # laptop par header par bharosa nahi
+    monkeypatch.setattr(config, "ON_RENDER", True)
+    assert who("10.0.0.1", "9.9.9.9") == who("10.0.0.2", "9.9.9.9")
 
 
 def test_slot_is_freed_when_visitor_leaves_midway(monkeypatch):

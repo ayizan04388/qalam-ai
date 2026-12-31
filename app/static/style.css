@@ -48,6 +48,19 @@ fieldset input:focus-visible + span { outline: 3px solid var(--reed); outline-of
 .small { margin-top: .9rem; font-size: .92rem; color: #d3dcff; }
 #problem { margin-top: 1.25rem; padding: .7rem 1rem; border-radius: 6px; background: #fff; color: var(--red); font-weight: 600; }
 
+/* chhoti laptop screen: button bina scroll kiye dikhe */
+@media (min-width: 861px) and (max-height: 700px) {
+  header { padding-top: 1rem; }
+  .side { padding: 3.6rem 0 1rem; }
+  h1 { font-size: clamp(2rem, 3vw, 2.8rem); }
+  .lead { margin: .5rem 0 .9rem; font-size: 1.05rem; line-height: 1.45; }
+  #topic { margin-bottom: .8rem; padding-block: .65rem; }
+  fieldset { margin-bottom: .55rem; }
+  legend { float: left; width: 5.6rem; padding-top: .3rem; }
+  fieldset label { margin-top: 0; }
+  .go { margin-top: .9rem; }
+}
+
 /* ---- kaam chalte waqt ---- */
 #work h2 { font-size: clamp(1.8rem, 3vw, 2.6rem); overflow-wrap: anywhere; }
 #steps { list-style: none; padding: 0; margin: 1.5rem 0 0; }

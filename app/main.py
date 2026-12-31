@@ -8,6 +8,7 @@ GET  /left           aaj is visitor ki kitni script bachi hain
 
 import hashlib
 import hmac
+import ipaddress
 import json
 import logging
 from collections.abc import Iterator
@@ -17,7 +18,7 @@ from threading import BoundedSemaphore
 
 from fastapi import FastAPI, HTTPException
 from fastapi import Request as WebRequest
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from google import genai
 from google.genai import types
@@ -32,6 +33,7 @@ client = genai.Client(
     http_options=types.HttpOptions(timeout=45_000),  # ek jawab ke liye 45 second
 )
 STATIC = Path(__file__).parent / "static"
+MAX_BODY = 10_000  # bytes; ek topic ke liye bahut hai
 slots = BoundedSemaphore(config.AT_ONCE)
 
 
@@ -70,6 +72,12 @@ PAGE_CSP = "; ".join(
 
 @app.middleware("http")
 async def security_headers(request, call_next):
+    if request.method == "POST":
+        size = request.headers.get("content-length", "")
+        if not size.isdigit():
+            return JSONResponse({"detail": "The request has no size"}, 411)
+        if int(size) > MAX_BODY:
+            return JSONResponse({"detail": "The request is too big"}, 413)
     response = await call_next(request)
     h = response.headers
     h["X-Content-Type-Options"] = "nosniff"
@@ -94,6 +102,12 @@ def visitor(request: WebRequest) -> str:
     ip = request.client.host
     if config.ON_RENDER:  # wahan asli IP Cloudflare batata hai
         ip = request.headers.get("cf-connecting-ip") or ip
+    try:  # IPv6 mein ek ghar ko karodon address milte hain, isliye poora /64 ek hi visitor hai
+        address = ipaddress.ip_address(ip)
+        if address.version == 6:
+            ip = str(ipaddress.ip_network((address, 64), strict=False))
+    except ValueError:
+        pass
     digest = hmac.new(config.GEMINI_API_KEY.encode(), ip.encode(), hashlib.sha256)
     return f"visitor:{digest.hexdigest()[:32]}"
 
@@ -111,9 +125,17 @@ def line(step: str, data: dict) -> str:
     return json.dumps({"step": step, "data": data}, ensure_ascii=False) + "\n"
 
 
+def give_back(who: str):
+    """Kuch mila nahi to try wapas. Din mein do hi baar, warna koi jaan-boojh kar
+    fail karwa ke sabki limit khatam kar sakta hai."""
+    if db.count_up(f"failed:{who}") <= 2:
+        db.count_down(who)
+
+
 def produce(req: Request, who: str) -> Iterator[str]:
     if not slots.acquire(blocking=False):
         db.count_down(who)
+        db.count_down("scripts")  # Gemini tak baat gayi hi nahi
         yield line("error", {"message": "Many people are writing right now. Try again in a minute."})
         return
     steps = []
@@ -126,7 +148,7 @@ def produce(req: Request, who: str) -> Iterator[str]:
         if not isinstance(e, PipelineError):
             log.exception("Script banate waqt galti")
         if not any(s["step"] == "final" for s in steps):
-            db.count_down(who)  # kuch mila nahi, to ginti bhi nahi
+            give_back(who)
         yield line("error", {"message": "The script could not be finished. Try again in a few minutes."})
     finally:
         slots.release()
