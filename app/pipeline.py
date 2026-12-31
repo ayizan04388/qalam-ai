@@ -9,8 +9,9 @@ import time
 from collections.abc import Iterator
 from typing import Literal, TypeVar
 
+import httpx2
 from google.genai import errors, types
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 log = logging.getLogger("uvicorn.error")
 
@@ -20,6 +21,7 @@ PASS_SCORE = 7  # 10 mein se; isse kam ho to dobara likho
 MAX_REWRITES = 2
 TRIES = 6
 WAIT_SECONDS = 1.5
+GIVE_UP_AFTER = 50  # ek step par itne second ke baad nayi koshish nahi
 
 Language = Literal["Hinglish", "Hindi", "English"]
 Format = Literal["short", "video"]
@@ -42,6 +44,8 @@ class PipelineError(Exception):
 
 # ---------- har step ka format ----------
 class Request(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     topic: str = Field(min_length=3, max_length=200)
     format: Format = "short"
     language: Language = "Hinglish"
@@ -122,6 +126,7 @@ def ask(client, prompt: str, shape: type[T]) -> T:
         response_mime_type="application/json",
         response_schema=shape,
     )
+    started = time.monotonic()
     for attempt in range(1, TRIES + 1):
         model = MODELS[(attempt - 1) % len(MODELS)]
         try:
@@ -133,10 +138,13 @@ def ask(client, prompt: str, shape: type[T]) -> T:
             log.warning("%s: %s ne error %s diya", shape.__name__, model, e.code)
             if e.code in (400, 401):  # key ya request galat hai, dobara poochna bekaar
                 raise PipelineError("Gemini ne request nahi maani") from None
+        except httpx2.TransportError as e:  # internet toota ya jawab der tak nahi aaya
+            log.warning("%s: %s tak baat nahi pahunchi (%s)", shape.__name__, model, type(e).__name__)
         except ValueError:  # adhoora ya galat JSON
             log.warning("%s: %s ka jawab sahi format mein nahi tha", shape.__name__, model)
-        if attempt < TRIES:
-            time.sleep(WAIT_SECONDS * attempt)
+        if attempt == TRIES or time.monotonic() - started > GIVE_UP_AFTER:
+            break
+        time.sleep(WAIT_SECONDS * attempt)
     raise PipelineError("Gemini abhi jawab nahi de pa raha")
 
 
@@ -229,4 +237,7 @@ def run(client, req: Request) -> Iterator[tuple[str, BaseModel]]:
         yield "notice", Notice(message=f"{text} because Gemini is busy. Read it carefully before use.")
 
     yield "final", best
-    yield "post", write_post(client, req, best)
+    try:
+        yield "post", write_post(client, req, best)
+    except PipelineError:
+        yield "notice", Notice(message="The title and caption are missing because Gemini is busy.")

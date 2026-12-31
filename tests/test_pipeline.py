@@ -1,6 +1,7 @@
 import json
 from types import SimpleNamespace
 
+import httpx2
 import pytest
 from google.genai import errors
 from pydantic import ValidationError
@@ -150,3 +151,24 @@ def test_bad_key_is_not_retried():
 def test_bad_requests_are_refused(bad):
     with pytest.raises(ValidationError):
         Request(**bad)
+
+
+def test_dropped_connection_is_tried_again():
+    names, _, gemini = go(httpx2.ReadTimeout("slow"), PLAN, script("one"), review(8), POST)
+    assert names[-1] == "post"
+    assert gemini.used[0] != gemini.used[1]  # doosra model poocha gaya
+
+
+def test_script_survives_when_title_step_fails():
+    names, result, _ = go(PLAN, script("one"), review(8), *[busy()] * pipeline.TRIES)
+    assert names == ["plan", "script", "review", "final", "notice"]
+    assert result["final"].hook == "one"
+
+
+def test_gives_up_when_a_step_takes_too_long(monkeypatch):
+    clock = iter(range(0, 1000, 30))
+    monkeypatch.setattr(pipeline.time, "monotonic", lambda: next(clock))
+    gemini = FakeGemini(*[busy()] * 6)
+    with pytest.raises(PipelineError):
+        list(run(gemini, Request(topic="chai")))
+    assert len(gemini.used) == 2

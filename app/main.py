@@ -1,0 +1,139 @@
+"""Qalam AI ka API.
+
+POST /scripts        topic leta hai aur har step poora hote hi ek JSON line bhejta hai
+GET  /scripts/{id}   bani hui script (share link ke liye)
+GET  /left           aaj is visitor ki kitni script bachi hain
+"""
+
+import hashlib
+import hmac
+import json
+import logging
+from collections.abc import Iterator
+from contextlib import asynccontextmanager
+from threading import BoundedSemaphore
+
+from fastapi import FastAPI, HTTPException
+from fastapi import Request as WebRequest
+from fastapi.responses import StreamingResponse
+from google import genai
+from google.genai import types
+
+from app import config, db
+from app.pipeline import PipelineError, Request, Review, Script, run
+
+log = logging.getLogger("uvicorn.error")
+
+client = genai.Client(
+    api_key=config.GEMINI_API_KEY,
+    http_options=types.HttpOptions(timeout=45_000),  # ek jawab ke liye 45 second
+)
+slots = BoundedSemaphore(config.AT_ONCE)
+
+
+
+@asynccontextmanager
+async def lifespan(_):
+    db.init_db()
+    yield
+    db.close()
+
+
+app = FastAPI(
+    title="Qalam AI",
+    lifespan=lifespan,
+    docs_url=None if config.ON_RENDER else "/docs",
+    openapi_url=None if config.ON_RENDER else "/openapi.json",
+    redoc_url=None,
+)
+
+
+@app.middleware("http")
+async def security_headers(request, call_next):
+    response = await call_next(request)
+    h = response.headers
+    h["X-Content-Type-Options"] = "nosniff"
+    h["X-Frame-Options"] = "DENY"
+    h["Referrer-Policy"] = "no-referrer"
+    h["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    h["Cache-Control"] = "no-store"
+    if config.ON_RENDER:
+        h["Strict-Transport-Security"] = "max-age=31536000"
+    return response
+
+
+def visitor(request: WebRequest) -> str:
+    """Visitor ki pehchaan. IP address khud kabhi save nahi hota, sirf uska HMAC."""
+    ip = request.client.host
+    if config.ON_RENDER:  # wahan asli IP Cloudflare batata hai
+        ip = request.headers.get("cf-connecting-ip") or ip
+    digest = hmac.new(config.GEMINI_API_KEY.encode(), ip.encode(), hashlib.sha256)
+    return f"visitor:{digest.hexdigest()[:32]}"
+
+
+def as_step(name: str, result) -> dict:
+    data = result.model_dump()
+    if isinstance(result, Review):
+        data["passed"] = result.passed
+    if isinstance(result, Script):
+        data["words"] = result.words
+    return {"step": name, "data": data}
+
+
+def line(step: str, data: dict) -> str:
+    return json.dumps({"step": step, "data": data}, ensure_ascii=False) + "\n"
+
+
+def produce(req: Request, who: str) -> Iterator[str]:
+    if not slots.acquire(blocking=False):
+        db.count_down(who)
+        yield line("error", {"message": "Abhi kai log script bana rahe hain. Ek minute baad try karein."})
+        return
+    steps = []
+    try:
+        for name, result in run(client, req):
+            steps.append(as_step(name, result))
+            yield line(**steps[-1])
+        yield line("done", {"id": db.save_script(req.topic, steps)})
+    except Exception as e:  # jawab shuru ho chuka hai, isliye galti bhi ek line ban kar jati hai
+        if not isinstance(e, PipelineError):
+            log.exception("Script banate waqt galti")
+        if not any(s["step"] == "final" for s in steps):
+            db.count_down(who)  # kuch mila nahi, to ginti bhi nahi
+        yield line("error", {"message": "Script poori nahi ban payi. Thodi der baad try karein."})
+    finally:
+        slots.release()
+
+
+@app.post("/scripts")
+def create_script(body: Request, request: WebRequest):
+    who = visitor(request)
+    if db.count_up(who) > config.DAILY_SCRIPTS_PER_VISITOR:
+        raise HTTPException(429, "Aaj ki aapki limit poori ho gayi, kal phir aaiye")
+    if db.count_up("scripts") > config.DAILY_SCRIPTS:
+        raise HTTPException(503, "Aaj ki sabki limit poori ho gayi, kal phir aaiye")
+    return StreamingResponse(
+        produce(body, who),
+        media_type="application/x-ndjson",
+        headers={"X-Accel-Buffering": "no"},  # beech ka server lines rok kar na rakhe
+    )
+
+
+@app.get("/scripts/{script_id}")
+def get_script(script_id: str):
+    script = db.load_script(script_id)
+    if not script:
+        raise HTTPException(404, "Ye script nahi mili ya purani hokar mit gayi")
+    return script
+
+
+@app.get("/left")
+def left(request: WebRequest):
+    mine = config.DAILY_SCRIPTS_PER_VISITOR - db.count_today(visitor(request))
+    everyone = config.DAILY_SCRIPTS - db.count_today("scripts")
+    return {"left": max(0, min(mine, everyone)), "per_day": config.DAILY_SCRIPTS_PER_VISITOR}
+
+
+@app.get("/health")
+def health():
+    return {"status": "ok"}
