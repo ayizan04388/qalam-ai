@@ -2,6 +2,7 @@
 
 POST /scripts        topic leta hai aur har step poora hote hi ek JSON line bhejta hai
 GET  /scripts/{id}   bani hui script (share link ke liye)
+GET  /s/{id}         wahi page, bani hui script ke saath
 GET  /left           aaj is visitor ki kitni script bachi hain
 """
 
@@ -11,11 +12,13 @@ import json
 import logging
 from collections.abc import Iterator
 from contextlib import asynccontextmanager
+from pathlib import Path
 from threading import BoundedSemaphore
 
 from fastapi import FastAPI, HTTPException
 from fastapi import Request as WebRequest
-from fastapi.responses import StreamingResponse
+from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
 from google import genai
 from google.genai import types
 
@@ -28,6 +31,7 @@ client = genai.Client(
     api_key=config.GEMINI_API_KEY,
     http_options=types.HttpOptions(timeout=45_000),  # ek jawab ke liye 45 second
 )
+STATIC = Path(__file__).parent / "static"
 slots = BoundedSemaphore(config.AT_ONCE)
 
 
@@ -46,6 +50,22 @@ app = FastAPI(
     openapi_url=None if config.ON_RENDER else "/openapi.json",
     redoc_url=None,
 )
+app.mount("/static", StaticFiles(directory=STATIC), name="static")
+
+# Browser sirf hamare server ki script, style aur font chalayega
+PAGE_CSP = "; ".join(
+    [
+        "default-src 'none'",
+        "script-src 'self'",
+        "style-src 'self'",
+        "font-src 'self'",
+        "img-src 'self' data: blob:",
+        "connect-src 'self'",
+        "form-action 'self'",
+        "base-uri 'none'",
+        "frame-ancestors 'none'",
+    ]
+)
 
 
 @app.middleware("http")
@@ -56,10 +76,17 @@ async def security_headers(request, call_next):
     h["X-Frame-Options"] = "DENY"
     h["Referrer-Policy"] = "no-referrer"
     h["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
-    h["Cache-Control"] = "no-store"
+    # static files har baar poochi jati hain par badli na hon to dobara download nahi hotin
+    h["Cache-Control"] = "no-cache" if request.url.path.startswith("/static/") else "no-store"
     if config.ON_RENDER:
         h["Strict-Transport-Security"] = "max-age=31536000"
     return response
+
+
+@app.get("/", include_in_schema=False)
+@app.get("/s/{script_id}", include_in_schema=False)
+def page():
+    return FileResponse(STATIC / "index.html", headers={"Content-Security-Policy": PAGE_CSP})
 
 
 def visitor(request: WebRequest) -> str:
@@ -87,7 +114,7 @@ def line(step: str, data: dict) -> str:
 def produce(req: Request, who: str) -> Iterator[str]:
     if not slots.acquire(blocking=False):
         db.count_down(who)
-        yield line("error", {"message": "Abhi kai log script bana rahe hain. Ek minute baad try karein."})
+        yield line("error", {"message": "Many people are writing right now. Try again in a minute."})
         return
     steps = []
     try:
@@ -100,7 +127,7 @@ def produce(req: Request, who: str) -> Iterator[str]:
             log.exception("Script banate waqt galti")
         if not any(s["step"] == "final" for s in steps):
             db.count_down(who)  # kuch mila nahi, to ginti bhi nahi
-        yield line("error", {"message": "Script poori nahi ban payi. Thodi der baad try karein."})
+        yield line("error", {"message": "The script could not be finished. Try again in a few minutes."})
     finally:
         slots.release()
 
@@ -109,9 +136,9 @@ def produce(req: Request, who: str) -> Iterator[str]:
 def create_script(body: Request, request: WebRequest):
     who = visitor(request)
     if db.count_up(who) > config.DAILY_SCRIPTS_PER_VISITOR:
-        raise HTTPException(429, "Aaj ki aapki limit poori ho gayi, kal phir aaiye")
+        raise HTTPException(429, "You have used today's scripts. Come back tomorrow.")
     if db.count_up("scripts") > config.DAILY_SCRIPTS:
-        raise HTTPException(503, "Aaj ki sabki limit poori ho gayi, kal phir aaiye")
+        raise HTTPException(503, "Today's scripts are used up for everyone. Come back tomorrow.")
     return StreamingResponse(
         produce(body, who),
         media_type="application/x-ndjson",
@@ -123,7 +150,7 @@ def create_script(body: Request, request: WebRequest):
 def get_script(script_id: str):
     script = db.load_script(script_id)
     if not script:
-        raise HTTPException(404, "Ye script nahi mili ya purani hokar mit gayi")
+        raise HTTPException(404, "This script was not found. Scripts are deleted after 30 days.")
     return script
 
 

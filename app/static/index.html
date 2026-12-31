@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Qalam AI: scripts that get edited before you see them</title>
+<meta name="description" content="Give a topic. Qalam plans it, writes a video script, reviews it like a strict editor and rewrites what is weak.">
+<meta name="theme-color" content="#1c35ad">
+<link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/static/fonts/yatra-one-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/static/style.css">
+<script type="module" src="/static/app.js"></script>
+</head>
+<body data-state="idle">
+<header><a class="mark" href="/">Qalam AI</a></header>
+<main>
+  <section class="desk">
+    <canvas id="scene" aria-hidden="true"></canvas>
+    <div class="side">
+      <div id="ask">
+        <h1>It writes your script, then argues with it.</h1>
+        <p class="lead">Give Qalam a topic. It plans, writes a draft, marks its own mistakes in red and rewrites until the script holds up.</p>
+        <form id="form">
+          <label for="topic">What is the video about?</label>
+          <input id="topic" name="topic" maxlength="200" minlength="3" required autocomplete="off" placeholder="ghar par chai ka business">
+          <fieldset>
+            <legend>Length</legend>
+            <label><input type="radio" name="format" value="short" checked><span>Short, under 1 minute</span></label>
+            <label><input type="radio" name="format" value="video"><span>Video, 4 to 5 minutes</span></label>
+          </fieldset>
+          <fieldset>
+            <legend>Language</legend>
+            <label><input type="radio" name="language" value="Hinglish" checked><span>Hinglish</span></label>
+            <label><input type="radio" name="language" value="Hindi"><span lang="hi">हिन्दी</span></label>
+            <label><input type="radio" name="language" value="English"><span>English</span></label>
+          </fieldset>
+          <div class="go">
+            <button type="submit">Write the script</button>
+            <p id="left"></p>
+          </div>
+        </form>
+        <p class="small">Scripts are kept for 30 days so their links work. Leave out private details.</p>
+      </div>
+      <div id="work" hidden>
+        <h2 id="work-topic"></h2>
+        <ol id="steps"></ol>
+        <p id="now" role="status"></p>
+        <div id="after" hidden>
+          <a class="button" href="#notebook">Read the script</a>
+          <button type="button" class="plain" data-again>Write another</button>
+        </div>
+      </div>
+      <p id="problem" role="alert" hidden></p>
+    </div>
+  </section>
+
+  <section id="notebook" hidden aria-label="Your script">
+    <p id="notice" hidden></p>
+    <div class="bar">
+      <div id="drafts" role="group" aria-label="Drafts"></div>
+      <div class="actions" id="actions" hidden>
+        <button type="button" id="copy-script">Copy script</button>
+        <button type="button" id="copy-link" hidden>Copy link</button>
+        <button type="button" data-again>Write another</button>
+      </div>
+    </div>
+    <div class="spread">
+      <article id="sheet"></article>
+      <aside id="marks" aria-label="Editor's review"></aside>
+    </div>
+    <section id="post" hidden></section>
+  </section>
+</main>
+<footer>
+  <p>AI wrote this. Check facts, prices and licence rules before you publish.</p>
+  <a href="https://github.com/ayizan04388/qalam-ai">Source code</a>
+</footer>
+</body>
+</html>

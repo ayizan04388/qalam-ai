@@ -1,4 +1,5 @@
 import json
+import re
 
 import pytest
 from fastapi.testclient import TestClient
@@ -86,7 +87,7 @@ def test_unexpected_error_hides_details_and_frees_the_slot(web, monkeypatch):
         _, steps = make(web, monkeypatch, RuntimeError("secret detail"))
         assert steps[-1]["step"] == "error"
         assert "secret" not in steps[-1]["data"]["message"]
-        assert "kai log" not in steps[-1]["data"]["message"]
+        assert "Many people" not in steps[-1]["data"]["message"]
 
 
 def test_too_many_at_once(web, monkeypatch):
@@ -136,3 +137,19 @@ def test_security_headers(web):
     h = web.get("/health").headers
     assert h["X-Content-Type-Options"] == "nosniff"
     assert h["X-Frame-Options"] == "DENY"
+
+
+def test_page_and_its_files_load(web):
+    for path in ("/", "/s/koi-bhi-id"):
+        page = web.get(path)
+        assert page.status_code == 200
+        assert "script-src 'self'" in page.headers["Content-Security-Policy"]
+    files = re.findall(r'(?:href|src)="(/static/[^"]+)"', page.text)
+    assert len(files) >= 4
+    for path in files:
+        assert web.get(path).status_code == 200
+
+
+def test_files_outside_static_are_not_served(web):
+    for path in ("/static/../main.py", "/static/%2e%2e/config.py", "/.env", "/static/..%2f..%2f.env"):
+        assert web.get(path).status_code == 404
