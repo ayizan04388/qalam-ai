@@ -233,7 +233,8 @@ async function write(event) {
 
 async function openShared(id) {
   try {
-    const response = await fetch(`/scripts/${encodeURIComponent(id)}`);
+    // example limit khatam hone par bhi dikhta hai; wo live site par asli Gemini se bana tha
+    const response = await fetch(id === "example" ? "/static/example.json" : `/scripts/${encodeURIComponent(id)}`);
     if (!response.ok) return fail(await problemText(response));
     const saved = await response.json();
     const hindi = /[\u0900-\u097F]/.test(saved.steps.find((s) => s.step === "script")?.data.hook ?? "");

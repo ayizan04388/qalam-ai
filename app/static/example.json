@@ -1,0 +1,140 @@
+{
+ "topic": "ghar par chai ka business",
+ "day": "2026-12-31",
+ "steps": [
+  {
+   "step": "plan",
+   "data": {
+    "audience": "Indian home cooks and homemakers looking to start a small tea business from home",
+    "angle": "How to start a ghar ka chai business without renting a shop or spending a lot of money upfront",
+    "key_points": [
+     "Start by testing your special chai recipe on neighbours and local friends first",
+     "Use delivery apps like Zomato, Swiggy, or local WhatsApp groups instead of opening a physical shop",
+     "Keep your packaging clean and offer affordable pricing for daily tea drinkers"
+    ]
+   }
+  },
+  {
+   "step": "script",
+   "data": {
+    "hook": "Bahar dukaan ka rent dene ki koi zaroorat nahi hai, aap apne kitchen se hi chai ka business shuru kar sakte hain.",
+    "sections": [
+     {
+      "heading": "Test your recipe",
+      "voiceover": "Sabse pehle, apni special chai ki recipe apne padosiyon aur doston ko pila kar taste test karwao. Unka feedback lo aur dekho ki kya wahi taste roz log pasand karenge. Jab log tareef karein, tabhi aage bado.",
+      "visual": "Person making chai in a clean home kitchen and serving it in paper cups to neighbors."
+     },
+     {
+      "heading": "No shop needed",
+      "voiceover": "Dukaan kholne par hazaron rupaye kharch mat karo. Aap local WhatsApp groups ke zariye order le sakte hain, ya fir cloud kitchen format mein Zomato aur Swiggy par register kar sakte hain agar local laws allow karte hain.",
+      "visual": "Phone screen showing WhatsApp group messages and food delivery app icons."
+     },
+     {
+      "heading": "Clean packaging and pricing",
+      "voiceover": "Apni chai ko leak-proof flasks ya thermos mein pack karo taaki garam rahe. Pricing aisi rakho jo daily office jaane wale ya students aasani se roz de sakein. Safai ka pura dhyan rakho.",
+      "visual": "Pouring hot chai into insulated flasks with neat paper cup packaging next to it."
+     }
+    ],
+    "call_to_action": "Agar aapko yeh idea useful laga, toh is video ko apne kisi dost ke sath share karo jo apna business shuru karna chahta hai.",
+    "words": 154
+   }
+  },
+  {
+   "step": "review",
+   "data": {
+    "hook": 7,
+    "clarity": 8,
+    "usefulness": 7,
+    "honesty": 6,
+    "must_fix": [
+     "Selling food or beverages commercially from a home kitchen in India requires local municipal approvals, FSSAI registration, and compliance with local food safety and cloud kitchen regulations, which must be mentioned."
+    ],
+    "suggestions": [
+     "Remind viewers to check local FSSAI licensing rules before starting food sales from home.",
+     "Keep the delivery app registration step general since platforms have specific cloud kitchen requirements."
+    ],
+    "passed": false
+   }
+  },
+  {
+   "step": "rewrite",
+   "data": {
+    "hook": "Bahar dukaan ka rent dene ki koi zaroorat nahi hai, aap apne kitchen se hi chai ka business shuru kar sakte hain.",
+    "sections": [
+     {
+      "heading": "Test your recipe",
+      "voiceover": "Sabse pehle, apni special chai ki recipe apne padosiyon aur doston ko pila kar taste test karwao. Unka feedback lo aur dekho ki kya wahi taste roz log pasand karenge. Jab log tareef karein, tabhi aage bado.",
+      "visual": "Person making chai in a clean home kitchen and serving it in paper cups to neighbors."
+     },
+     {
+      "heading": "Legal requirements",
+      "voiceover": "Ghar se khana ya chai bechne ke liye India mein FSSAI registration aur local municipal approvals zaroori hote hain. Shuru karne se pehle apne area ke food safety rules zaroor check kar lena.",
+      "visual": "Close-up of FSSAI certificate document and official food safety registration papers on a desk."
+     },
+     {
+      "heading": "Packaging and delivery",
+      "voiceover": "Apni chai ko leak-proof flasks mein pack karo taaki garam rahe. Pricing aisi rakho jo office jaane wale log aasani se de sakein. Agar delivery apps par jaana hai, toh unke cloud kitchen standards ke baare mein pehle pata kar lo.",
+      "visual": "Pouring hot chai into insulated flasks with neat paper cup packaging next to it."
+     }
+    ],
+    "call_to_action": "Agar aapko yeh idea useful laga, toh is video ko apne kisi dost ke sath share karo jo apna business shuru karna chahta hai.",
+    "words": 157
+   }
+  },
+  {
+   "step": "review",
+   "data": {
+    "hook": 8,
+    "clarity": 9,
+    "usefulness": 8,
+    "honesty": 9,
+    "must_fix": [],
+    "suggestions": [
+     "Mention that delivery partner apps like Swiggy or Zomato have strict requirements for home kitchens, so checking their current onboarding policy is helpful.",
+     "Add a quick reminder to calculate exact ingredient and packaging costs before fixing the final price."
+    ],
+    "passed": true
+   }
+  },
+  {
+   "step": "final",
+   "data": {
+    "hook": "Bahar dukaan ka rent dene ki koi zaroorat nahi hai, aap apne kitchen se hi chai ka business shuru kar sakte hain.",
+    "sections": [
+     {
+      "heading": "Test your recipe",
+      "voiceover": "Sabse pehle, apni special chai ki recipe apne padosiyon aur doston ko pila kar taste test karwao. Unka feedback lo aur dekho ki kya wahi taste roz log pasand karenge. Jab log tareef karein, tabhi aage bado.",
+      "visual": "Person making chai in a clean home kitchen and serving it in paper cups to neighbors."
+     },
+     {
+      "heading": "Legal requirements",
+      "voiceover": "Ghar se khana ya chai bechne ke liye India mein FSSAI registration aur local municipal approvals zaroori hote hain. Shuru karne se pehle apne area ke food safety rules zaroor check kar lena.",
+      "visual": "Close-up of FSSAI certificate document and official food safety registration papers on a desk."
+     },
+     {
+      "heading": "Packaging and delivery",
+      "voiceover": "Apni chai ko leak-proof flasks mein pack karo taaki garam rahe. Pricing aisi rakho jo office jaane wale log aasani se de sakein. Agar delivery apps par jaana hai, toh unke cloud kitchen standards ke baare mein pehle pata kar lo.",
+      "visual": "Pouring hot chai into insulated flasks with neat paper cup packaging next to it."
+     }
+    ],
+    "call_to_action": "Agar aapko yeh idea useful laga, toh is video ko apne kisi dost ke sath share karo jo apna business shuru karna chahta hai.",
+    "words": 157
+   }
+  },
+  {
+   "step": "post",
+   "data": {
+    "title": "Ghar se shuru karein chai ka business",
+    "caption": "Aapko dukaan ka rent dene ki zaroorat nahi hai. Apne kitchen se hi chai ka business start karne ke baare mein jaaniye. Check your local rules before starting.",
+    "hashtags": [
+     "#ChaiBusiness",
+     "#HomeBusiness",
+     "#SmallBusinessIndia",
+     "#StartupIdeas",
+     "#ChaiLover",
+     "#BusinessTips"
+    ]
+   }
+  }
+ ]
+}
