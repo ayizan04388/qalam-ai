@@ -16,6 +16,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from threading import BoundedSemaphore
 
+import anyio
 from fastapi import FastAPI, HTTPException
 from fastapi import Request as WebRequest
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
@@ -125,6 +126,22 @@ def line(step: str, data: dict) -> str:
     return json.dumps({"step": step, "data": data}, ensure_ascii=False) + "\n"
 
 
+class ClosingStream(StreamingResponse):
+    """Visitor beech mein chala jaye to bhi generator turant band hota hai. Iske bina
+    band hona Python ki safai par tika rehta hai aur slot der tak atka reh sakta hai."""
+
+    def __init__(self, generator, **options):
+        super().__init__(generator, **options)
+        self.generator = generator
+
+    async def __call__(self, scope, receive, send):
+        try:
+            await super().__call__(scope, receive, send)
+        finally:
+            with anyio.CancelScope(shield=True):
+                await anyio.to_thread.run_sync(self.generator.close)
+
+
 def give_back(who: str):
     """Kuch mila nahi to try wapas. Din mein do hi baar, warna koi jaan-boojh kar
     fail karwa ke sabki limit khatam kar sakta hai."""
@@ -161,7 +178,7 @@ def create_script(body: Request, request: WebRequest):
         raise HTTPException(429, "You have used today's scripts. Come back tomorrow.")
     if db.count_up("scripts") > config.DAILY_SCRIPTS:
         raise HTTPException(503, "Today's scripts are used up for everyone. Come back tomorrow.")
-    return StreamingResponse(
+    return ClosingStream(
         produce(body, who),
         media_type="application/x-ndjson",
         headers={"X-Accel-Buffering": "no"},  # beech ka server lines rok kar na rakhe
